@@ -1,0 +1,21 @@
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+env/
+.env
+
+.ipynb_checkpoints/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
+
+# Hasil simpan notebook, tidak dipakai aplikasi
+*.pkl
+*.zip
+*.xlsx
+
+# Folder instance Flask
+instance/
