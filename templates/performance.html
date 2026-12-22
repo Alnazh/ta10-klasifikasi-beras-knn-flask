@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Performa Model{% endblock %}
+{% block content %}
+{% set cm = summary.confusion %}
+{% set total = summary.n_test %}
+<section class="page-head">
+  <div class="container reveal">
+    <p class="eyebrow">Performa</p>
+    <h1>Seberapa bagus modelnya?</h1>
+    <p class="lead">Diukur pada {{ summary.n_test|num(0) }} butir data uji yang tidak dipakai saat model belajar.</p>
+  </div>
+</section>
+
+<section class="section tight">
+  <div class="container">
+    <div class="metric-grid">
+      <div class="metric reveal"><strong>{{ summary.accuracy|pct }}</strong><span>Akurasi</span></div>
+      <div class="metric reveal"><strong>{{ summary.error|pct }}</strong><span>Error rate</span></div>
+      <div class="metric reveal"><strong>{{ summary.report[classes[0]].recall|pct(1) }}</strong><span>Recall {{ classes[0] }}</span></div>
+      <div class="metric reveal"><strong>{{ summary.report[classes[1]].recall|pct(1) }}</strong><span>Recall {{ classes[1] }}</span></div>
+    </div>
+
+    <div class="two-col">
+      <article class="card reveal">
+        <h3>Confusion matrix</h3>
+        <div class="matrix">
+          <span></span>
+          {% for c in classes %}<span class="matrix-head">Prediksi {{ c }}</span>{% endfor %}
+          {% for row in cm %}
+            {% set i = loop.index0 %}
+            <span class="matrix-side">Aktual {{ classes[i] }}</span>
+            {% for value in row %}
+            <div class="matrix-cell {{ 'hit' if i == loop.index0 else 'miss' }}">
+              <div>{{ value|num(0) }}<small>{{ (value / row|sum)|pct(1) }} dari {{ classes[i] }}</small></div>
+            </div>
+            {% endfor %}
+          {% endfor %}
+        </div>
+        <p class="note">{{ (cm[0][0] + cm[1][1])|num(0) }} dari {{ total|num(0) }} butir uji diprediksi benar.</p>
+      </article>
+
+      <article class="card table-card reveal">
+        <h3>Laporan klasifikasi</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Kelas</th><th class="num">Precision</th><th class="num">Recall</th><th class="num">F1-score</th><th class="num">Data</th></tr></thead>
+            <tbody>
+              {% for c in classes %}
+              <tr>
+                <td>{{ c }}</td>
+                <td class="num">{{ summary.report[c].precision|pct }}</td>
+                <td class="num">{{ summary.report[c].recall|pct }}</td>
+                <td class="num">{{ summary.report[c]['f1-score']|pct }}</td>
+                <td class="num">{{ summary.report[c].support|num(0) }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <dl class="glossary">
+          <div><dt>Precision</dt><dd>Dari semua butir yang ditebak suatu jenis, berapa persen yang benar.</dd></div>
+          <div><dt>Recall</dt><dd>Dari semua butir suatu jenis, berapa persen yang berhasil ditemukan.</dd></div>
+          <div><dt>F1-score</dt><dd>Rata-rata seimbang precision dan recall.</dd></div>
+        </dl>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="section section-soft">
+  <div class="container">
+    <header class="section-head reveal"><p class="eyebrow">Analisis</p><h2>Membaca hasilnya</h2></header>
+    <div class="insight-grid">
+      <article class="card reveal"><h3>Prediksi benar</h3><p><strong>{{ (cm[0][0] + cm[1][1])|num(0) }}</strong> butir. Model berhasil mengenali {{ cm[0][0] }} butir {{ classes[0] }} dan {{ cm[1][1] }} butir {{ classes[1] }}.</p></article>
+      <article class="card reveal"><h3>{{ classes[0] }} dikira {{ classes[1] }}</h3><p><strong>{{ cm[0][1] }}</strong> butir. Ini penyebab recall {{ classes[0] }} lebih rendah. Butir {{ classes[0] }} yang kecil terlihat mirip {{ classes[1] }}.</p></article>
+      <article class="card reveal"><h3>{{ classes[1] }} dikira {{ classes[0] }}</h3><p><strong>{{ cm[1][0] }}</strong> butir. Jumlahnya lebih sedikit karena data {{ classes[1] }} lebih banyak dan lebih mudah mendominasi voting.</p></article>
+    </div>
+    <article class="card reveal note-card">
+      <h3>Catatan penting</h3>
+      <p>Model sedikit condong ke {{ classes[1] }}: recall {{ classes[1] }} {{ summary.report[classes[1]].recall|pct(1) }}, sedangkan {{ classes[0] }} {{ summary.report[classes[0]].recall|pct(1) }}. Nilai K dipilih memakai data uji, sehingga angka akurasi bisa sedikit lebih baik dari kenyataan. Untuk keputusan yang menuntut ketelitian tinggi, hasil model sebaiknya dipakai sebagai alat bantu, bukan satu-satunya penentu.</p>
+    </article>
+  </div>
+</section>
+{% endblock %}

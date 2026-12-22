@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Cara Kerja Model KNN{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div class="container reveal">
+    <p class="eyebrow">Model</p>
+    <h1>Bagaimana KNN bekerja</h1>
+    <p class="lead">K-Nearest Neighbors menilai data baru dari data lama yang paling mirip. Tidak ada rumus rumit yang harus dihafal.</p>
+  </div>
+</section>
+
+<section class="section tight">
+  <div class="container two-col">
+    <article class="card reveal">
+      <h3>Analogi sederhana</h3>
+      <p>Bayangkan kamu pindah ke lingkungan baru dan ingin tahu kebiasaan warganya. Kamu cukup melihat beberapa tetangga terdekat. Kalau kebanyakan dari mereka rajin ronda, kamu menyimpulkan lingkungan itu rajin ronda.</p>
+      <p>KNN bekerja sama. Butir beras baru dibandingkan dengan butir yang sudah diketahui jenisnya. Jenis yang paling banyak muncul di antara {{ summary.k }} butir paling mirip menjadi hasilnya.</p>
+    </article>
+    <article class="card reveal">
+      <h3>Kenapa disebut “malas”?</h3>
+      <p>KNN tidak punya tahap latihan yang berat. Ia hanya menyimpan {{ summary.n_train|num(0) }} data latih, lalu menghitung jarak saat ada butir baru yang ingin diprediksi.</p>
+      <p>Konsekuensinya, kualitas hasil sangat bergantung pada kualitas data dan cara jaraknya dihitung.</p>
+    </article>
+  </div>
+</section>
+
+<section class="section section-soft">
+  <div class="container">
+    <header class="section-head reveal"><p class="eyebrow">Langkah</p><h2>Empat langkah KNN</h2></header>
+    <ol class="steps four">
+      <li class="card reveal"><span class="step-no">1</span><h3>Tentukan K</h3><p>Jumlah tetangga yang dilihat. Pada model ini K = {{ summary.k }}.</p></li>
+      <li class="card reveal"><span class="step-no">2</span><h3>Hitung jarak</h3><p>Jarak butir baru ke setiap butir latih dihitung dengan rumus Euclidean.</p></li>
+      <li class="card reveal"><span class="step-no">3</span><h3>Ambil K terdekat</h3><p>Butir latih diurutkan dari jarak terkecil, lalu {{ summary.k }} teratas diambil.</p></li>
+      <li class="card reveal"><span class="step-no">4</span><h3>Voting</h3><p>Jenis yang paling banyak di antara tetangga menjadi hasil prediksi.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container two-col">
+    <article class="card reveal">
+      <h3>Rumus jarak Euclidean</h3>
+      <p class="formula">d(a, b) = √[ (a<sub>1</sub> − b<sub>1</sub>)<sup>2</sup> + (a<sub>2</sub> − b<sub>2</sub>)<sup>2</sup> + … + (a<sub>7</sub> − b<sub>7</sub>)<sup>2</sup> ]</p>
+      <p>a adalah butir baru, b adalah butir latih, dan angka kecil menunjukkan urutan ciri dari tujuh ciri. Semakin kecil d, semakin mirip kedua butir.</p>
+    </article>
+    <article class="card reveal">
+      <h3>Kenapa skala harus disamakan?</h3>
+      <p>Luas butir berkisar {{ summary.features[0].min|num(0) }} sampai {{ summary.features[0].max|num(0) }}, sedangkan kelonjongan hanya {{ summary.features[4].min|num(2) }} sampai {{ summary.features[4].max|num(2) }}. Tanpa penyamaan, jarak hampir hanya ditentukan oleh luas dan keliling.</p>
+      <p>Dengan StandardScaler, error rate terbaik {{ summary.error|pct }}. Tanpa penyamaan, error rate terbaik {{ summary.error_raw|pct }} (K = {{ summary.k_raw }}).</p>
+    </article>
+  </div>
+</section>
+
+<section class="section section-soft">
+  <div class="container">
+    <header class="section-head reveal">
+      <p class="eyebrow">Memilih K</p>
+      <h2>Nilai K terbaik adalah {{ summary.k }}</h2>
+      <p>K dicoba dari 1 sampai 40. K kecil mudah terganggu noise, sedangkan K besar membuat keputusan terlalu halus.</p>
+    </header>
+    <article class="card reveal">
+      <div class="chart" id="error-chart"
+           data-errors='{{ summary.errors|tojson }}' data-errors-raw='{{ summary.errors_raw|tojson }}' data-best-k="{{ summary.k }}"></div>
+      <div class="legend">
+        <span><i></i>Dengan scaling</span>
+        <span><i class="raw"></i>Tanpa scaling</span>
+        <span>Titik: K terbaik = {{ summary.k }}</span>
+      </div>
+      <p class="note">Error rate terendah {{ summary.error|pct }} pada K = {{ summary.k }}. Setelah itu kurva bergerak datar, jadi K di sekitar 7 sampai 21 memberi hasil yang hampir sama. Nilai ganjil dipilih agar tidak ada suara seri untuk dua kelas.</p>
+    </article>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <header class="section-head reveal"><p class="eyebrow">Pengaturan</p><h2>Konfigurasi model</h2></header>
+    <article class="card table-card reveal">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Pengaturan</th><th>Nilai</th></tr></thead>
+          <tbody>
+            <tr><td>Algoritma</td><td>K-Nearest Neighbors (KNeighborsClassifier)</td></tr>
+            <tr><td>Nilai K</td><td>{{ summary.k }}</td></tr>
+            <tr><td>Metrik jarak</td><td>Euclidean, bobot tetangga sama</td></tr>
+            <tr><td>Penyamaan skala</td><td>StandardScaler, dihitung dari data latih saja</td></tr>
+            <tr><td>Pembagian data</td><td>{{ summary.n_train|num(0) }} latih : {{ summary.n_test|num(0) }} uji (80 : 20, stratified, random_state 42)</td></tr>
+            <tr><td>Jumlah ciri</td><td>{{ summary.features|length }}</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </article>
+    <div class="cta-row reveal"><a class="btn btn-primary" href="{{ url_for('predict_page') }}">Coba prediksi</a><a class="btn btn-ghost" href="{{ url_for('performance') }}">Lihat performa</a></div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/charts.js') }}"></script>{% endblock %}

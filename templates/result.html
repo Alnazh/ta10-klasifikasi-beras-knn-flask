@@ -1,0 +1,121 @@
+{% set other = 1 - r.index %}
+<div class="result-stack">
+  <article class="card verdict-card tone-edge-{{ r.index }}">
+    <div class="verdict">
+      <span class="verdict-dot fill-{{ r.index }}"></span>
+      <div>
+        <small>Hasil prediksi</small>
+        <strong>{{ r.label }}</strong>
+      </div>
+      <span class="level level-{{ r.level|lower|replace(' ', '-') }}">{{ r.level }}</span>
+    </div>
+    <div class="verdict-bars">
+      {% for i in range(2) %}
+      <div class="bar-row">
+        <div class="bar-label"><span>{{ classes[i] }}</span><span>{{ r.probabilities[i]|pct(1) }}</span></div>
+        <div class="bar-track"><div class="bar-fill fill-{{ i }}" style="width: {{ r.probabilities[i] * 100 }}%"></div></div>
+      </div>
+      {% endfor %}
+    </div>
+    <p class="verdict-note">{{ r.votes[r.index] }} dari {{ r.k }} tetangga terdekat memilih <strong>{{ r.label }}</strong>, sedangkan {{ r.votes[other] }} memilih {{ classes[other] }}.</p>
+    {% if r.outside %}
+    <p class="warning">Nilai {{ r.outside|join(', ') }} berada di luar rentang data latih, jadi hasilnya kurang bisa diandalkan.</p>
+    {% endif %}
+  </article>
+
+  <article class="card">
+    <h3>Kenapa hasilnya {{ r.label }}?</h3>
+    <ol class="reasons">
+      {% for title, text in r.reasons %}
+      <li><span class="reason-no">{{ loop.index }}</span><div><strong>{{ title }}</strong><p>{{ text }}</p></div></li>
+      {% endfor %}
+    </ol>
+  </article>
+
+  <article class="card table-card">
+    <h3>Detail {{ r.k }} tetangga terdekat</h3>
+    <p class="card-lead">Setiap tetangga adalah satu butir dari data latih. Makin kecil jaraknya, makin mirip dengan butir yang kamu masukkan.</p>
+    <div class="vote-strip" role="img" aria-label="Urutan suara tetangga">
+      {% for n in r.neighbors %}<span class="vote fill-{{ n.tone }}" title="Tetangga {{ n.rank }}: {{ n.label }}">{{ n.rank }}</span>{% endfor %}
+    </div>
+    <p class="note">Urutan dari yang paling dekat. Warna menunjukkan jenis: emas untuk Cammeo, hijau untuk Osmancik.</p>
+    <div class="table-wrap">
+      <table class="neighbor-table">
+        <thead>
+          <tr><th>#</th><th>Jenis</th><th class="num">Jarak</th>{% for name in r.feature_names %}<th class="num">{{ name }}</th>{% endfor %}</tr>
+        </thead>
+        <tbody>
+          <tr class="row-input">
+            <td>—</td><td>Input kamu</td><td class="num">0</td>
+            {% for v in r.input_values %}<td class="num">{{ v|fix(2) }}</td>{% endfor %}
+          </tr>
+          {% for n in r.neighbors %}
+          <tr>
+            <td>{{ n.rank }}</td>
+            <td><span class="tag tone-{{ n.tone }}"><i></i>{{ n.label }}</span></td>
+            <td class="num">{{ n.distance|fix(3) }}</td>
+            {% for v in n['values'] %}<td class="num">{{ v|fix(2) }}</td>{% endfor %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="note">Jarak dihitung dari angka yang sudah disamakan skalanya. Angka ciri di tabel adalah nilai aslinya.</p>
+  </article>
+
+  <article class="card">
+    <h3>Perbandingan tiap ciri dengan rata-rata jenis</h3>
+    <p class="card-lead">Posisi nilai kamu di antara nilai terkecil dan terbesar pada data. Lihat apakah ia lebih dekat ke rata-rata Cammeo atau Osmancik.</p>
+    <div class="scale-legend">
+      <span><i class="marker-dot fill-0"></i>Rata-rata Cammeo</span>
+      <span><i class="marker-dot fill-1"></i>Rata-rata Osmancik</span>
+      <span><i class="marker-dot marker-input"></i>Input kamu</span>
+    </div>
+    <ul class="compare">
+      {% for f in r.features %}
+      <li>
+        <div class="compare-head">
+          <strong>{{ f.label }}</strong>
+          <span class="tag tone-{{ f.closer }}"><i></i>Lebih dekat ke {{ classes[f.closer] }}</span>
+        </div>
+        <div class="scale" role="img" aria-label="{{ f.label }}: nilai kamu {{ f.value|fix(2) }}">
+          <span class="scale-track"></span>
+          <span class="marker fill-0" style="left: {{ f.positions[0] }}%"></span>
+          <span class="marker fill-1" style="left: {{ f.positions[1] }}%"></span>
+          <span class="marker marker-input" style="left: {{ f.position }}%"></span>
+        </div>
+        <div class="compare-values">
+          <span>Input: <strong>{{ f.value|fix(2) }}</strong></span>
+          <span>Cammeo: {{ f.means[0]|fix(2) }}</span>
+          <span>Osmancik: {{ f.means[1]|fix(2) }}</span>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+  </article>
+
+  <article class="card">
+    <h3>Apakah hasilnya stabil kalau K diganti?</h3>
+    <p class="card-lead">Prediksi diulang dengan jumlah tetangga lain. Hasil yang selalu sama menandakan butir ini jelas milik satu jenis.</p>
+    <div class="stability">
+      {% for s in r.stability %}
+      <div class="stab tone-{{ s.tone }}{% if s.final %} is-final{% endif %}">
+        <span>K = {{ s.k }}</span>
+        <strong>{{ s.label }}</strong>
+        <small>{{ s.votes[0] }} : {{ s.votes[1] }}</small>
+      </div>
+      {% endfor %}
+    </div>
+    <p class="note">Angka kecil adalah suara Cammeo : Osmancik. Kotak bergaris tebal adalah K yang dipakai model ({{ r.k }}).</p>
+  </article>
+
+  <details class="card help">
+    <summary>Cara membaca hasil ini</summary>
+    <ul>
+      <li><strong>Peluang</strong> adalah persentase tetangga yang memilih tiap jenis, bukan kepastian mutlak.</li>
+      <li><strong>Jarak kecil</strong> berarti butir latih sangat mirip dengan input kamu pada ketujuh ciri.</li>
+      <li><strong>Suara tipis</strong> (misalnya 4 lawan 3) menandakan butir berada di batas dua jenis. Periksa ulang pengukuran atau gunakan metode lain.</li>
+      <li>Model dilatih pada satu dataset, jadi foto dengan cahaya atau kamera berbeda bisa memberi angka yang berbeda.</li>
+    </ul>
+  </details>
+</div>

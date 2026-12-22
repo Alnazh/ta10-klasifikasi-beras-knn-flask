@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Dataset{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div class="container reveal">
+    <p class="eyebrow">Dataset</p>
+    <h1>Data yang dipakai</h1>
+    <p class="lead">{{ summary.n_data|num(0) }} butir beras ({{ summary.class_counts[0]|num(0) }} Cammeo dan {{ summary.class_counts[1]|num(0) }} Osmancik) dengan {{ summary.features|length }} ciri bentuk dan tanpa data kosong.</p>
+  </div>
+</section>
+
+<section class="section tight">
+  <div class="container two-col">
+    <article class="card reveal">
+      <h3>Jumlah butir per jenis</h3>
+      {% for i in range(2) %}
+      <div class="bar-row">
+        <div class="bar-label"><span>{{ classes[i] }}</span><span>{{ summary.class_counts[i]|num(0) }}</span></div>
+        <div class="bar-track thick"><div class="bar-fill fill-{{ i }}" style="width: {{ summary.class_counts[i] / summary.class_counts|max * 100 }}%"></div></div>
+        <p class="bar-meta">{{ (summary.class_counts[i] / summary.n_data)|pct(1) }} dari seluruh data</p>
+      </div>
+      {% endfor %}
+      <p class="note">Selisih kedua kelas sekitar {{ ((summary.class_counts[1] - summary.class_counts[0]) / summary.n_data)|pct(0) }} dari seluruh data, jadi data masih cukup seimbang.</p>
+    </article>
+    <article class="card reveal">
+      <h3>Alur pengolahan data</h3>
+      <ol class="timeline">
+        <li><strong>Muat data.</strong> Kolom Class diubah menjadi angka: Cammeo 0 dan Osmancik 1.</li>
+        <li><strong>Bagi data.</strong> {{ summary.n_train|num(0) }} data latih dan {{ summary.n_test|num(0) }} data uji dengan proporsi kelas yang sama.</li>
+        <li><strong>Samakan skala.</strong> StandardScaler dihitung dari data latih saja.</li>
+        <li><strong>Latih dan uji.</strong> KNN dengan K = {{ summary.k }}.</li>
+      </ol>
+    </article>
+  </div>
+</section>
+
+<section class="section section-soft">
+  <div class="container">
+    <header class="section-head reveal"><p class="eyebrow">Ciri bentuk</p><h2>Tujuh ciri yang diukur</h2></header>
+    <article class="card table-card reveal">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Ciri</th><th>Arti</th><th>Rentang</th><th class="num">Rata-rata {{ classes[0] }}</th><th class="num">Rata-rata {{ classes[1] }}</th></tr></thead>
+          <tbody>
+            {% for f in summary.features %}
+            <tr>
+              <td><strong>{{ f.label }}</strong><br><small>{{ f.name }}</small></td>
+              <td>{{ f.description }}</td>
+              <td>{{ f.min|fix(2) }} – {{ f.max|fix(2) }}</td>
+              <td class="num">{{ f.means[0]|fix(2) }}</td>
+              <td class="num">{{ f.means[1]|fix(2) }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <header class="section-head reveal">
+      <p class="eyebrow">Perbandingan</p>
+      <h2>Apa yang membedakan keduanya?</h2>
+      <p>Rata-rata tiap ciri, dibandingkan dengan nilai terbesar dari kedua jenis. Ukuran butir (luas, keliling, sumbu utama) paling berbeda, sedangkan kelonjongan dan extent hampir sama.</p>
+    </header>
+    <div class="compare-grid">
+      {% for f in summary.features %}
+      {% set top = f.means|max %}
+      <article class="card reveal">
+        <h3>{{ f.label }}</h3>
+        {% for i in range(2) %}
+        <div class="bar-row">
+          <div class="bar-label"><span>{{ classes[i] }}</span><span>{{ f.means[i]|fix(2) }}</span></div>
+          <div class="bar-track"><div class="bar-fill fill-{{ i }}" style="width: {{ f.means[i] / top * 100 }}%"></div></div>
+        </div>
+        {% endfor %}
+      </article>
+      {% endfor %}
+    </div>
+    <p class="source reveal">Sumber data: <a href="https://www.kaggle.com/datasets/muratkokludataset/rice-dataset-commeo-and-osmancik" target="_blank" rel="noopener">Rice Dataset (Cammeo and Osmancik), Kaggle</a>.</p>
+  </div>
+</section>
+{% endblock %}

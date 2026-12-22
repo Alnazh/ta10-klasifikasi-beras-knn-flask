@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Klasifikasi Beras Cammeo dan Osmancik{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="container hero-grid">
+    <div class="hero-text reveal">
+      <p class="eyebrow">Tugas Akhir 10 · Pembelajaran Mesin</p>
+      <h1>Bedakan beras <span class="gradient-text">Cammeo</span> dan <span class="gradient-text">Osmancik</span> dalam hitungan detik.</h1>
+      <p class="lead">Masukkan tujuh ukuran butir beras. Model K-Nearest Neighbors mencari butir yang paling mirip, lalu menjelaskan kenapa jenisnya dipilih.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="{{ url_for('predict_page') }}">Mulai prediksi</a>
+        <a class="btn btn-ghost" href="{{ url_for('model_page') }}">Pelajari cara kerjanya</a>
+      </div>
+    </div>
+    <div class="hero-art reveal">
+      <div class="hero-glow" aria-hidden="true"></div>
+      <img src="{{ url_for('static', filename='img/hero.png') }}" alt="Maskot butir beras sedang memegang bulir padi" width="510" height="503">
+      <span class="float-chip chip-a">K = {{ summary.k }}</span>
+      <span class="float-chip chip-b">{{ summary.accuracy|pct }} akurat</span>
+    </div>
+  </div>
+  <div class="container">
+    <dl class="stats" aria-label="Ringkasan model">
+      <div class="stat"><dt>Akurasi data uji</dt><dd>{{ summary.accuracy|pct }}</dd></div>
+      <div class="stat"><dt>Tetangga terbaik</dt><dd>K = {{ summary.k }}</dd></div>
+      <div class="stat"><dt>Butir beras</dt><dd>{{ summary.n_data|num(0) }}</dd></div>
+      <div class="stat"><dt>Ciri bentuk</dt><dd>{{ summary.features|length }}</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <header class="section-head reveal">
+      <p class="eyebrow">Mengenal datanya</p>
+      <h2>Dua jenis beras yang mirip</h2>
+      <p>Kedua jenis ini sulit dibedakan dengan mata. Ukuran butir memberi petunjuk, tetapi sebagian butir saling tumpang tindih.</p>
+    </header>
+    <div class="duo">
+      {% for i in range(2) %}
+      <article class="card duo-card tone-card-{{ i }} reveal">
+        <span class="duo-dot fill-{{ i }}"></span>
+        <h3>{{ classes[i] }}</h3>
+        <p class="duo-count">{{ summary.class_counts[i]|num(0) }} butir dalam dataset</p>
+        <ul class="facts">
+          {% for f in summary.features[:3] %}
+          <li><span>{{ f.label }} rata-rata</span><strong>{{ f.means[i]|num(1) }}</strong></li>
+          {% endfor %}
+        </ul>
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section section-soft">
+  <div class="container">
+    <header class="section-head reveal">
+      <p class="eyebrow">Cara kerja</p>
+      <h2>Tiga langkah, hasil langsung</h2>
+      <p>Tidak perlu paham machine learning. Isi angka ukuran butir, lalu biarkan KNN bekerja.</p>
+    </header>
+    <ol class="steps">
+      <li class="card reveal"><span class="step-no">1</span><h3>Isi ukuran butir</h3><p>Luas, keliling, panjang sumbu, kelonjongan, luas convex, dan extent dari satu butir beras.</p></li>
+      <li class="card reveal"><span class="step-no">2</span><h3>Cari tetangga terdekat</h3><p>Angka disamakan skalanya, lalu dihitung jaraknya ke semua butir latih. {{ summary.k }} butir paling mirip dipilih.</p></li>
+      <li class="card reveal"><span class="step-no">3</span><h3>Baca hasil dan alasannya</h3><p>Jenis yang paling banyak muncul menjadi hasil. Aplikasi juga menjelaskan tetangga dan ciri yang mendasarinya.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <header class="section-head reveal">
+      <p class="eyebrow">Jelajahi</p>
+      <h2>Apa yang bisa kamu lihat di sini</h2>
+    </header>
+    <div class="link-grid">
+      <a class="card link-card reveal" href="{{ url_for('predict_page') }}"><h3>Prediksi</h3><p>Coba model dan lihat tujuh tetangga terdekat beserta penjelasannya.</p><span>Buka halaman →</span></a>
+      <a class="card link-card reveal" href="{{ url_for('model_page') }}"><h3>Model</h3><p>Pahami KNN, rumus jarak, penyamaan skala, dan pemilihan nilai K.</p><span>Buka halaman →</span></a>
+      <a class="card link-card reveal" href="{{ url_for('performance') }}"><h3>Performa</h3><p>Lihat akurasi, confusion matrix, dan laporan klasifikasi.</p><span>Buka halaman →</span></a>
+      <a class="card link-card reveal" href="{{ url_for('dataset') }}"><h3>Dataset</h3><p>Kenali data, ciri bentuk, dan perbedaan rata-rata kedua jenis.</p><span>Buka halaman →</span></a>
+    </div>
+  </div>
+</section>
+{% endblock %}
